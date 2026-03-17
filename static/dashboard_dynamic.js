@@ -190,31 +190,55 @@ document.addEventListener('DOMContentLoaded', function () {
     // --- SECTION 3: GRAPHS ---
 
     // CHART 0: All FY Turnover Line
+    let mainStateCode = (neoData.gstin || '').substring(0, 2);
     let fyTurnoverData = neoData.relations_by_fy.map(yrBlock => {
-      let fyt = 0;
-      yrBlock.neighbors.forEach(n => n.relations.forEach(r => { fyt += (r['Taxable Value'] || 0); }));
-      return { fy: yrBlock.fy, t: fyt };
+      let fyt = 0, intra = 0, inter = 0;
+      yrBlock.neighbors.forEach(n => {
+        let isIntra = (n.neighbor_gstin && n.neighbor_gstin.substring(0, 2) === mainStateCode);
+        n.relations.forEach(r => { 
+          let val = r['Taxable Value'] || 0;
+          fyt += val; 
+          if (isIntra) intra += val; else inter += val;
+        });
+      });
+      return { fy: yrBlock.fy, t: fyt, intra: intra, inter: inter };
     });
     // Sort by FY ascending
     fyTurnoverData.sort((a,b) => a.fy - b.fy);
 
     c0.setOption({
-      backgroundColor: getBg(), tooltip: { trigger: 'axis', valueFormatter: v => '₹' + fmtR(v) },
-      grid: { left: 65, right: 30, top: 20, bottom: 40 },
+      backgroundColor: getBg(), 
+      tooltip: { trigger: 'axis', valueFormatter: v => '₹' + fmtR(v) },
+      legend: { textStyle: { color: getTextColor() } },
+      grid: { left: 65, right: 30, top: 40, bottom: 40 },
       xAxis: { type: 'category', data: fyTurnoverData.map(d => 'FY ' + d.fy), axisLabel: { color: getTextColor() } },
       yAxis: { type: 'value', axisLabel: { formatter: v => fmtR(v), color: getTextColor() }, splitLine: { lineStyle: { color: getSplitLine() } } },
-      series: [{ 
-        name: 'Turnover', type: 'line', smooth: true, 
-        data: fyTurnoverData.map(d => d.t), 
-        lineStyle: { width: 3, color: '#6366f1' }, 
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(99,102,241,0.5)' },
-            { offset: 1, color: 'rgba(99,102,241,0.0)' }
-          ])
+      series: [
+        { 
+          name: 'Total', type: 'line', smooth: true, 
+          data: fyTurnoverData.map(d => d.t), 
+          lineStyle: { width: 3, color: '#6366f1' }, 
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(99,102,241,0.5)' },
+              { offset: 1, color: 'rgba(99,102,241,0.0)' }
+            ])
+          },
+          symbolSize: 8 
         },
-        symbolSize: 8 
-      }]
+        {
+          name: 'Intra-State', type: 'line', smooth: true, 
+          data: fyTurnoverData.map(d => d.intra), 
+          lineStyle: { width: 3, color: '#10b981', type: 'dashed' }, 
+          symbolSize: 6 
+        },
+        {
+          name: 'Inter-State', type: 'line', smooth: true, 
+          data: fyTurnoverData.map(d => d.inter), 
+          lineStyle: { width: 3, color: '#f59e0b', type: 'dotted' }, 
+          symbolSize: 6 
+        }
+      ]
     });
 
     // CHART 1: HSN distribution of this year pi chart (Based on taxval h.values[1])
