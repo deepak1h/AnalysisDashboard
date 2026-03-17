@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GST Analysis Dashboard</title>
+    <meta name="description"
+        content="Tamil Nadu Goods and Service Tax - Taxpayer Profile Viewer with advanced charts and analytics." />
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+    <style>
+        /* ========== THEME VARIABLES ========== */
+        [data-bs-theme="dark"] {
+            --bg-primary: #0f111a;
+            --bg-secondary: #161824;
+            --bg-card: #1c1f2e;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #8492a6;
+            --nav-bg: #11131e;
+            --nav-border: rgba(255, 255, 255, 0.05);
+            --shadow-subtle: 0 4px 15px rgba(0, 0, 0, 0.2);
+            --input-bg: rgba(255, 255, 255, 0.03);
+            --input-border: rgba(255, 255, 255, 0.1);
+        }
+
+        [data-bs-theme="light"] {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #f1f5f9;
+            --bg-card: #ffffff;
+            --border-color: rgba(0, 0, 0, 0.08);
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --nav-bg: #ffffff;
+            --nav-border: rgba(0, 0, 0, 0.08);
+            --shadow-subtle: 0 2px 10px rgba(0, 0, 0, 0.03);
+            --input-bg: #ffffff;
+            --input-border: #cbd5e1;
+        }
+
+        :root {
+            --accent-indigo: #6366f1;
+            --accent-violet: #8b5cf6;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #f43f5e;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Subtle background base without glow orbs */
+        [data-bs-theme="dark"] body {
+            background-color: var(--bg-primary);
+        }
+
+        /* ========== NAVBAR ========== */
+        .navbar {
+            background: var(--nav-bg) !important;
+            border-bottom: 1px solid var(--nav-border) !important;
+            padding: 0.5rem 1.5rem !important;
+            z-index: 1000;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            transition: background-color 0.3s;
+        }
+
+        .navbar .brand-sub {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .navbar .brand-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-indigo);
+            letter-spacing: -0.01em;
+            cursor: pointer;
+        }
+
+        .nav-link-custom {
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 0.45rem 0.85rem;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+
+        .nav-link-custom:hover {
+            background: rgba(99, 102, 241, 0.08);
+            color: var(--accent-indigo);
+        }
+
+        .theme-toggle-btn {
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-primary);
+        }
+
+        /* ========== FORM & SEARCH ========== */
+        .search-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-subtle);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .search-input {
+            background: var(--input-bg) !important;
+            border: 1px solid var(--input-border) !important;
+            color: var(--text-primary) !important;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.25) !important;
+            border-color: var(--accent-indigo) !important;
+        }
+
+        .search-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-weight: 500;
+            padding: 0.5rem 1.5rem;
+            transition: all 0.2s;
+        }
+        
+        .search-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--accent-indigo);
+        }
+
+        .fy-selector {
+            background: var(--input-bg) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-primary) !important;
+            border-radius: 8px;
+            padding: 0.45rem 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            min-width: 140px;
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            position: relative;
+            z-index: 1;
+            padding: 1.5rem;
+        }
+
+        /* ========== DETAILS SECTION ========== */
+        .details-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.75rem;
+            box-shadow: var(--shadow-subtle);
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .details-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+        }
+
+        .details-header h5 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent-indigo);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detail-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-field label {
+            font-size: 0.67rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        .detail-field .field-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            padding: 0.45rem 0.75rem;
+            transition: all 0.2s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .detail-field .field-value.highlight {
+            color: var(--accent-indigo);
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* ========== STATS STRIP ========== */
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.1rem 1.25rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: var(--shadow-subtle);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-card.indigo {
+            --card-color: var(--accent-indigo);
+        }
+
+        .stat-card.cyan {
+            --card-color: var(--accent-cyan);
+        }
+
+        .stat-card.emerald {
+            --card-color: var(--accent-emerald);
+        }
+
+        .stat-card.amber {
+            --card-color: var(--accent-amber);
+        }
+
+        .stat-card .stat-icon {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+        }
+
+        .stat-card.cyan .stat-icon {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-card.emerald .stat-icon {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-card.amber .stat-icon {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* ========== CHARTS ========== */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: var(--shadow-subtle);
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-header {
+            padding: 1rem 1.25rem 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .chart-subtitle {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .chart-badge {
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-indigo);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .chart-body {
+            padding: 0.5rem;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 380px;
+        }
+
+        .chart-container.tall {
+            height: 480px;
+        }
+
+        .section-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-top: 1.5rem;
+            margin-bottom: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border-color), transparent);
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1100px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .stats-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .stats-strip {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ========== NAVBAR ========== -->
+    <nav class="navbar navbar-expand border-b py-1 px-4 z-100 shrink-0">
+        <div class="container-fluid gap-4">
+            <div class="d-flex align-items-center text-nowrap">
+                <div
+                    style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#06b6d4);display:flex;align-items:center;justify-content:center;margin-right:12px;">
+                    <i class="fas fa-chart-pie" style="color:#fff;font-size:1.1rem;"></i>
+                </div>
+                <div class="d-flex flex-column leading-tight">
+                    <span class="brand-sub">Tamil Nadu Goods and Service Tax</span>
+                    <span class="brand-title">Taxpayer Profile Viewer</span>
+                </div>
+            </div>
+
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <!-- Theme Toggle -->
+                <button id="themeToggle" class="nav-link-custom theme-toggle-btn shadow-sm">
+                    <i class="fas fa-sun" id="themeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========== MAIN ========== -->
+    <div class="main-content">
+
+        <!-- SEARCH FORM & FY SELECTOR -->
+        <div class="search-container">
+            <form method="POST" action="/" class="d-flex flex-grow-1 gap-2 m-0">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0"
+                        style="border-color: var(--input-border); color: var(--text-muted);">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input type="text" class="form-control search-input border-start-0 ps-0" name="gstin"
+                        placeholder="Enter GSTIN to search (e.g., 33AEIPP1054R1Z4)" value="{{ search_gstin }}" required>
+                    <button class="btn search-btn text-white" type="submit">Search</button>
+                </div>
+            </form>
+
+            {% if data and data.relations_by_fy %}
+            <div class="d-flex align-items-center gap-2 border-start ps-3"
+                style="border-color: var(--border-color) !important;">
+                <label class="text-muted small fw-bold text-nowrap mb-0"><i class="fas fa-calendar-alt me-1"></i>FY
+                    Filter:</label>
+                <select id="fySelector" class="form-select fy-selector shadow-sm">
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Error Message -->
+        {% if error %}
+        <div class="alert alert-danger shadow-sm border-0 d-flex align-items-center"><i
+                class="fas fa-exclamation-triangle me-2"></i> {{ error }}</div>
+        {% endif %}
+
+        {% if data %}
+        <!-- ===== SECTION 1: DETAILS ===== -->
+        <div class="details-section">
+            <div class="details-header">
+                <h5><i class="fas fa-id-card"></i> Section 1: Taxpayer Details</h5>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>GSTIN</label>
+                        <div class="field-value highlight" title="{{ data.node_properties.gstin }}">{{
+                            data.node_properties.gstin | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>Trade Name</label>
+                        <div class="field-value" title="{{ data.node_properties.trade_name }}">{{
+                            data.node_properties.trade_name | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>Legal Name</label>
+                        <div class="field-value" title="{{ data.node_properties.legal_name }}">{{
+                            data.node_properties.legal_name | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-2 col-xl-2">
+                    <div class="detail-field"><label>Mobile</label>
+                        <div class="field-value highlight" title="{{ data.node_properties.mobile }}">{{
+                            data.node_properties.mobile | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-2 col-xl-2">
+                    <div class="detail-field"><label>Email</label>
+                        <div class="field-value" title="{{ data.node_properties.email }}">{{ data.node_properties.email
+                            | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-2 col-xl-2">
+                    <div class="detail-field"><label>Registration</label>
+                        <div class="field-value" title="{{ data.node_properties.registration_date }}">{{
+                            data.node_properties.registration_date | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <div class="detail-field"><label>Address</label>
+                        <div class="field-value" title="{{ data.node_properties.address }}">{{
+                            data.node_properties.address | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>Zone</label>
+                        <div class="field-value" title="{{ data.node_properties.zone }}">{{ data.node_properties.zone |
+                            default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>Division</label>
+                        <div class="field-value" title="{{ data.node_properties.division }}">{{
+                            data.node_properties.division | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>Circle</label>
+                        <div class="field-value" title="{{ data.node_properties.circle }}">{{
+                            data.node_properties.circle | default('N/A') }}</div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-3 col-xl-2">
+                    <div class="detail-field"><label>HSN (2D)</label>
+                        <div class="field-value" title="{{ data.node_properties.hsn_2d }}">{{
+                            data.node_properties.hsn_2d | default('N/A') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== SECTION 2: HIGHLIGHTS ===== -->
+        <p class="section-title"><i class="fas fa-tachometer-alt"></i> Section 2: Highlights</p>
+        <div class="stats-strip">
+            <div class="stat-card indigo">
+                <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                <div class="stat-value" id="valThisFyTurnover">₹0</div>
+                <div class="stat-label">This FY Turnover (Taxable Val)</div>
+            </div>
+            <div class="stat-card cyan">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-value" id="valAvgTurnover">₹0</div>
+                <div class="stat-label">Avg Yearly Turnover (All FYs)</div>
+            </div>
+            <div class="stat-card emerald">
+                <div class="stat-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                <div class="stat-value" id="valAvgInvoice">₹0</div>
+                <div class="stat-label">Avg Invoice Value (All FYs)</div>
+            </div>
+            <div class="stat-card amber">
+                <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+                <div class="stat-value" id="valTotalTax">₹0</div>
+                <div class="stat-label">Total Tax Paid (This FY)</div>
+            </div>
+        </div>
+
+        <!-- ===== SECTION 3: GRAPHS ===== -->
+        <p class="section-title"><i class="fas fa-chart-pie"></i> Section 3: Tax & Distribution Graphs</p>
+
+        <!-- Chart 0: All FY Turnover (Line) -->
+        <div class="chart-card mb-4" style="width: 100%;">
+            <div class="chart-header">
+                <div>
+                    <div class="chart-title">Turnover Trend (All FYs)</div>
+                    <div class="chart-subtitle">Total taxable value plotted across all available financial years</div>
+                </div>
+                <span class="chart-badge">Line</span>
+            </div>
+            <div class="chart-body">
+                <div class="chart-container" style="height: 280px;" id="chart0_allFyLine"></div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <!-- Chart 1: HSN distribution of this year pi chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">1. HSN Distribution (This FY)</div>
+                        <div class="chart-subtitle">Tax value proportion across HSN codes</div>
+                    </div>
+                    <span class="chart-badge">Rose Pie</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart1_hsnPie"></div>
+                </div>
+            </div>
+
+            <!-- Chart 1.5: Total Tax paid this Fy SGST IGST CGST CESS pi chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">1.5 Total Tax Paid (This FY)</div>
+                        <div class="chart-subtitle">SGST vs CGST vs IGST vs CESS breakdown</div>
+                    </div>
+                    <span class="chart-badge">Doughnut</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart15_taxPie"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="section-title"><i class="fas fa-chart-line"></i> Monthly Analytics</p>
+
+        <div class="charts-grid">
+            <!-- Chart 2: Monthly turn over chart line chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">2. Monthly Turnover (This FY)</div>
+                        <div class="chart-subtitle">Taxable vs Assessment Value trends</div>
+                    </div>
+                    <span class="chart-badge">Line</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart2_monthlyLine"></div>
+                </div>
+            </div>
+
+            <!-- Chart 2.5: Monthly stacked chart for HSN Turn over -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">2.5 Monthly HSN Turnover (This FY)</div>
+                        <div class="chart-subtitle">Turnover broken down by HSN code per month</div>
+                    </div>
+                    <span class="chart-badge">Stacked Bar</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart25_hsnStacked"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="section-title"><i class="fas fa-project-diagram"></i> Flow Analytics</p>
+
+        <div class="charts-grid">
+            <!-- Chart 3: Basic Sankey -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">3. HSN Flow (This FY)</div>
+                        <div class="chart-subtitle">Direct mapping of values from Month to HSN</div>
+                    </div>
+                    <span class="chart-badge">Sankey</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart3_sankey_basic"></div>
+                </div>
+            </div>
+
+            <!-- Chart 3.5: SANKEY x-axis months -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">3.5 HSN ThemeRiver Flow (This FY)</div>
+                        <div class="chart-subtitle">Sankey diagram showing continuous horizontal flow over months</div>
+                    </div>
+                    <span class="chart-badge">Sankey</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container tall" id="chart35_sankey_river"></div>
+                </div>
+            </div>
+        </div>
+
+        <p class="section-title"><i class="fas fa-chart-bar"></i> Comparisons</p>
+
+        <div class="charts-grid">
+            <!-- Chart 4: FY turnover stacked bar chart(monthly) (All FYs) -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">4. FY Turnover Comparison (All Years)</div>
+                        <div class="chart-subtitle">Monthly turnover across all available FYs</div>
+                    </div>
+                    <span class="chart-badge">Stacked Bar</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart4_fyCompare"></div>
+                </div>
+            </div>
+
+            <!-- Chart 4.5: Top 5 HSN of the year and top 5 hsn overall -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">4.5 Top 5 HSN Codes</div>
+                        <div class="chart-subtitle">Comparing Current FY vs Overall (All Years)</div>
+                    </div>
+                    <span class="chart-badge">Multi-Bar</span>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="chart45_topHsn"></div>
+                </div>
+            </div>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    <script>
+        {% if data %}
+        // Inject Neo4j Data dynamically to JS
+        const neoData = {{ data | tojson }};
+        console.log("Loaded Neo4j Data:", neoData);
+        {% else %}
+        const neoData = null;
+        {% endif %}
+    </script>
+
+    <!-- External JS file handling dynamic ECharts rendering -->
+    <script src="{{ url_for('static', filename='dashboard_dynamic.js') }}"></script>
+</body>
+
+</html>
